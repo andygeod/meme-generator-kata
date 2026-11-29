@@ -1,6 +1,6 @@
 # Meme Generator
 
-Web-App, die eine Caption (Top text, Bottom text) im Meme-Stil auf ein hochgeladenes Bild schreibt. Python 3.13, FastAPI, Pillow, verwaltet mit uv. Alle Befehle laufen in diesem Ordner. Offene Anforderungen F1–F10 stehen als [Issues](https://github.com/BoP-haeger/meme-generator-kata/issues) in `BoP-haeger/meme-generator-kata`, Issue-Nummer = F-Nummer. Lesen auch aus einem Fork: `gh issue view <n> -R BoP-haeger/meme-generator-kata`.
+Web-App, die eine Caption (Top text, Bottom text) im Meme-Stil auf ein hochgeladenes Bild schreibt. Python 3.13, FastAPI, Pillow, verwaltet mit uv. Alle Befehle laufen in diesem Ordner. Offene Anforderungen F1–F10 stehen als [Issues](https://github.com/andygeod/meme-generator-kata/issues) im Fork `andygeod/meme-generator-kata`, Issue-Nummer = F-Nummer: `gh issue view <n> -R andygeod/meme-generator-kata`. Es sind Kopien der Issues aus `BoP-haeger/meme-generator-kata`.
 
 ## Aufbau
 
@@ -45,3 +45,21 @@ Läuft auf <http://127.0.0.1:8000>. Umgebungsvariablen: `MEME_PORT`, `MEME_HOST`
 - Jeder pytest-Lauf leert zuerst sein Ausgabeverzeichnis (`--output`, Standard `test-results/`), auch `uv run pytest`. Videos deshalb immer mit `--output videos` aufnehmen, sonst löscht der nächste Testlauf sie.
 - Die Fixture `base_url` in `e2e/conftest.py` startet den Server. In Browser-Tests öffnet `page.goto("/")` deshalb diesen Server.
 - Browser-Tests und Videos haben 800 × 1000 px (`VIEWPORT` in `e2e/conftest.py`): Formular und ein quadratisches Meme passen ohne Scrollen ins Bild.
+
+## Agent skills
+
+### Implementierung
+
+Issues setzt `/implement-workflow <n>` um: Seams mit dem User abstimmen, dann die Subagents `implementer` → `reviewer` → `committer` (lokaler Commit auf `f<n>-…`-Branch). See `.claude/skills/implement-workflow/SKILL.md`.
+
+### Issue tracker
+
+GitHub Issues im Fork `andygeod/meme-generator-kata` (per `gh`), auch die Anforderungen F1–F10 (#1–#10). In `BoP-haeger/meme-generator-kata` wird nie geschrieben. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Die fünf Standard-Labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` und `docs/adr/` im Projektordner, werden bei Bedarf angelegt. See `docs/agents/domain.md`.
