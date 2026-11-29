@@ -1,8 +1,8 @@
 {
   "hooks": {
-    "PostToolUse": [
+    "SubagentStop": [
       {
-        "matcher": "Agent|Task",
+        "matcher": "^reviewer$",
         "hooks": [
           {
             "type": "command",

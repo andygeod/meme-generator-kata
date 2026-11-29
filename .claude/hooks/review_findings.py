@@ -15,7 +15,10 @@ Befehle:
     list [--unresolved]                  Findings als Tabelle
     gate                                 Exit 0, wenn kein critical/major mehr offen ist
     hook                                 Hook für .claude/settings.json:
-                                         PostToolUse nach dem reviewer: meldet das Gate
+                                         SubagentStop des reviewer: lässt ihn den Gate-Bericht
+                                         an seine Rückgabe hängen
+                                         (PostToolUse feuert bei Hintergrund-Agents
+                                         schon beim Start)
                                          PreToolUse vor dem committer: blockt bei rotem Gate
     archive                              Log nach `.review/archive/` verschieben (nach dem Commit)
 
@@ -197,22 +200,25 @@ def cmd_gate(_: argparse.Namespace) -> None:
 
 def cmd_hook(_: argparse.Namespace) -> None:
     event: dict[str, Any] = json.loads(sys.stdin.read() or "{}")
-    tool_input: dict[str, Any] = event.get("tool_input") or {}
-    agent = tool_input.get("subagent_type")
     if not LOG.exists():
         sys.exit(0)
     hook_event = event.get("hook_event_name")
-    if hook_event == "PostToolUse" and agent == "reviewer":
-        passed, report = gate_report(load())
-        if passed:
-            report += "\nWeiter mit dem Human Review."
-            output: dict[str, Any] = {
-                "hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": report}
-            }
-        else:
-            output = {"decision": "block", "reason": report}
-        print(json.dumps(output, ensure_ascii=False))
+    if hook_event == "SubagentStop" and event.get("agent_type") == "reviewer":
+        # Die Ausgabe von SubagentStop erreicht nur den reviewer, nicht den Orchestrator.
+        # Beim ersten Stopp hält "block" ihn an und lässt ihn den Gate-Bericht anhängen;
+        # beim zweiten Stopp (stop_hook_active) darf er enden. Entscheiden tut der
+        # Orchestrator trotzdem mit einem eigenen `gate`-Aufruf.
+        if event.get("stop_hook_active"):
+            sys.exit(0)
+        _, report = gate_report(load())
+        reason = (
+            "Findings-Gate nach deinem Review. Schreib keine Findings mehr. Gib deinen "
+            "Abschlussbericht erneut aus und beende ihn mit diesem Block, wörtlich:\n\n" + report
+        )
+        print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False))
         sys.exit(0)
+    tool_input: dict[str, Any] = event.get("tool_input") or {}
+    agent = tool_input.get("subagent_type")
     if hook_event == "PreToolUse" and agent == "committer":
         passed, report = gate_report(load())
         if not passed:

@@ -19,5 +19,5 @@ flowchart TD
 ```
 
 - `[[…]]`: Subagent, `{…}`: Entscheidung
-- Gate: grün, wenn kein `critical`/`major`-Finding mehr offen ist. Ein PostToolUse-Hook wertet es aus, sobald der reviewer endet. Ein PreToolUse-Hook vor dem committer prüft es noch einmal.
+- Gate: grün, wenn kein `critical`/`major`-Finding mehr offen ist. Ein SubagentStop-Hook wertet es aus, sobald der reviewer fertig ist (PostToolUse würde schon beim Start des Hintergrund-Agents feuern). Entscheidend ist der Exit-Code von `review_findings.py gate`, den der Orchestrator danach selbst prüft. Ein PreToolUse-Hook vor dem committer prüft es noch einmal.
 - Human Review: Der User sieht Diff, Checks und die offenen Findings. Nach 3 Fix-Runden entscheidet er hier auch über noch offene critical/major-Findings: lösen lassen oder mit Begründung schließen. Neue Punkte landen als Findings (`--axis human`) im Findings-Log.
