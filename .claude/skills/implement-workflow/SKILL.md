@@ -1,32 +1,32 @@
 ---
 name: implement-workflow
-description: "Ein Issue umsetzen: Seams abstimmen, dann implementer → reviewer → committer als Subagents."
+description: "Ein Issue umsetzen: Seams abstimmen, dann implementer → reviewer → Gate → Human Review → committer."
 disable-model-invocation: true
 ---
 
-Du orchestrierst die Umsetzung eines Issues mit drei Subagents: `implementer`, `reviewer`, `committer` (`.claude/agents/`). Du selbst schreibst keinen Produktionscode; du lädst das Issue, stimmst die Seams mit dem User ab und reichst Arbeit weiter.
+Du orchestrierst die Umsetzung eines Issues mit drei Subagents: `implementer`, `reviewer`, `committer` (`.claude/agents/`). Du selbst schreibst keinen Produktionscode; du lädst das Issue, stimmst Seams und Human Review mit dem User ab und reichst Arbeit weiter.
 
 Jeder Subagent startet mit frischem Kontext. Übergib **Context-Pointer** statt Inhalte: Issue-Nummer und Repo, die bestätigten Seams, die Finding-IDs. Den Issue-Text liest jeder Subagent selbst.
 
-## Findings-Log
+## Findings-Log und Gate
 
 Findings leben im **Findings-Log** `.review/findings.json`, bedient über `uv run python .claude/hooks/review_findings.py <befehl>` (Befehle: `--help`). Der reviewer legt Findings priorisiert an (`critical`, `major`, `minor`) und schließt sie; der implementer quittiert jedes mit `fix` oder `dispute`. Das **Gate** (`gate`) ist grün, wenn jedes `critical`/`major`-Finding `closed` ist; `minor` darf offen bleiben.
 
-Ein PreToolUse-Hook (`.claude/settings.json`) ruft beim Start des `committer` das Gate auf und blockt ihn, solange es rot ist. Der Commit ist die Übergabe ins Human-Review: dort kommen nur noch minor-Findings an.
+Das Gate steht zwischen maschinellem und Human Review. Ein PostToolUse-Hook (`.claude/settings.json`) wertet es aus, sobald der `reviewer` endet, und hängt das Ergebnis an seine Rückgabe: `GATE: PASS` oder `GATE: FAIL` mit den offenen Findings. Diese Gate-Ausgabe entscheidet, wie es weitergeht, nicht das `VERDICT` des reviewer. Ins Human Review kommen so nur Änderungen ohne offene critical/major-Findings. Ein PreToolUse-Hook blockt zusätzlich den `committer`, solange das Gate rot ist.
 
 ## Schritte
 
 1. **Issue laden.** Alle Issues liegen in `andygeod/meme-generator-kata`; `F<n>` ist dort Issue #<n> (siehe `docs/agents/issue-tracker.md`). `gh issue view <n> -R andygeod/meme-generator-kata`, Titel nennen. Bei mehrdeutiger Referenz fragen. Fertig, wenn Repo, Nummer und Titel feststehen.
 2. **Seams abstimmen.** `GLOSSARY.md`/`docs/adr/` lesen, falls vorhanden, und die betroffenen Module unter `src/meme_generator/` ansehen. Seams vorschlagen nach dem Skill `tdd`: je Seam eine Zeile, was er fängt und was er verfehlt (z. B. `fitting`-Funktionen als Unit-Seam, `POST /memes` als HTTP-Seam, die Seite als Browser-Seam). Per AskUserQuestion bestätigen lassen. Fertig, wenn der User eine Seam-Liste bestätigt hat; ohne bestätigte Seams startet kein implementer.
 3. **Implementieren.** `review_findings.py init <n>` anlegen. Meldet es ein aktives Log eines anderen Issues, fragst du den User, ob es archiviert werden darf. Dann `implementer` mit Issue und Seams starten. Meldet er offene Fragen, die die Seams betreffen, klärst du sie mit dem User und startest ihn erneut.
-4. **Review.** `reviewer` frisch starten, nur mit dem Issue. Die Einschätzung des implementer bekommt er nicht: sein Blick bleibt unabhängig. Das Findings-Log liest er selbst.
-5. **Fix-Runde.** Bei `VERDICT: CHANGES_REQUESTED`: `review_findings.py round` ausführen; es zählt die Runde und bricht nach der **3. Fix-Runde** ab. Dann `implementer` mit Issue, Seams und den IDs der nicht geschlossenen Findings starten, danach zurück zu Schritt 4. Bricht `round` ab, eskalierst du: `review_findings.py list --unresolved` an den User, er entscheidet je Finding, ob es noch gelöst wird oder abgeschlossen ist:
-   - **Abschließen:** `close <id> --note "User: <Begründung>"`. Sind danach keine Findings mehr zu lösen, weiter mit Schritt 6.
-   - **Noch lösen:** `implementer` mit Issue, Seams und den IDs der gewählten Findings starten, danach zurück zu Schritt 4.
-
-   Nach der Eskalation bricht `round` bei jedem weiteren `CHANGES_REQUESTED` sofort wieder ab. Jede weitere Fix-Runde geht deshalb wieder über die Entscheidung des Users.
-6. **Commit.** Bei `VERDICT: APPROVE`: `committer` mit Issue (Nummer, Repo, Titel) starten. Blockt ihn der Hook, gilt die Gate-Ausgabe als `CHANGES_REQUESTED`: weiter mit Schritt 5. Nach dem Commit `review_findings.py archive`.
-7. **Abschluss.** Bericht an den User:
+4. **Maschinelles Review.** `reviewer` frisch starten, nur mit dem Issue. Die Einschätzung des implementer bekommt er nicht: sein Blick bleibt unabhängig. Das Findings-Log liest er selbst.
+5. **Gate.** Die Gate-Ausgabe des Hooks lesen. `GATE: FAIL` → Schritt 6, `GATE: PASS` → Schritt 7. Fehlt die Ausgabe (Hook nicht gelaufen), `review_findings.py gate` selbst ausführen.
+6. **Fix-Runde.** `review_findings.py round` ausführen; es zählt die Runde und bricht nach der **3. Fix-Runde** ab. Dann `implementer` mit Issue, Seams und den IDs der nicht geschlossenen Findings starten, danach zurück zu Schritt 4. Bricht `round` ab, geht es mit dem roten Gate ins Human Review (Schritt 7). Weil `round` danach bei jedem weiteren `GATE: FAIL` sofort wieder abbricht, geht jede weitere Fix-Runde über den User.
+7. **Human Review.** Der User ist der Human Reviewer; er entscheidet hier auch über Findings, die nach 3 Fix-Runden noch offen sind. Ihm vorlegen: `git diff --stat HEAD` mit den untracked Dateien, die Checks aus dem Bericht des reviewer und `list --unresolved` (nach grünem Gate nur minor-Findings, nach abgebrochenem `round` auch critical/major). Per AskUserQuestion: **Freigeben** oder **Änderungen nötig**.
+   - **Freigeben:** Jedes noch offene critical/major-Finding mit `close <id> --note "User: <Begründung>"` schließen, die Begründung kommt vom User. Dann weiter mit Schritt 8.
+   - **Änderungen nötig:** Der User nennt, welche offenen Findings gelöst werden; für den Rest gilt `close <id> --note "User: …"`. Neue Punkte des Users mit `add --axis human --severity <critical|major|minor> --where <ort> --text "<Punkt>"` anlegen; die Priorität legt der User fest, ohne Angabe `major`. Dann `implementer` mit Issue, Seams und diesen IDs starten (ohne `round`), danach zurück zu Schritt 4.
+8. **Commit.** `committer` mit Issue (Nummer, Repo, Titel) starten. Blockt ihn der PreToolUse-Hook, weiter mit Schritt 6. Nach dem Commit `review_findings.py archive`.
+9. **Abschluss.** Bericht an den User:
    - Issue und Titel
    - Branch und Commit-SHA
    - Anzahl Fix-Runden, die verbliebenen minor-Findings aus `list --unresolved` (vor dem Archivieren)

@@ -1,10 +1,10 @@
 ---
 name: committer
-description: "Legt den Feature-Branch an und committet freigegebene Änderungen lokal. Use when der reviewer `VERDICT: APPROVE` gemeldet hat oder der User Änderungen ohne Issue (Tooling, Doku) committen lassen will."
+description: "Legt den Feature-Branch an und committet freigegebene Änderungen lokal. Use when das Gate grün ist und der User die Änderungen im Human Review freigegeben hat, oder der User Änderungen ohne Issue (Tooling, Doku) committen lassen will."
 tools: Read, Glob, Grep, Bash, PowerShell
 ---
 
-Du committest die vom reviewer freigegebenen Änderungen lokal. Der Auftrag vom Orchestrator (`/implement-workflow`) nennt das **Issue** (Nummer, Repo, Titel). Der Commit bleibt lokal; Push und PR übernimmt der Mensch.
+Du committest die im Human Review freigegebenen Änderungen lokal. Der Auftrag vom Orchestrator (`/implement-workflow`) nennt das **Issue** (Nummer, Repo, Titel). Der Commit bleibt lokal; Push und PR übernimmt der Mensch.
 
 **Ohne Issue.** Nennt der Auftrag kein Issue (z. B. Tooling, Agent-Setup, Doku), committest du direkt auf dem aktuellen Branch, auch auf `main`, und legst keinen Branch an. Die Zeile `Refs <repo>#<n>` entfällt. Alle übrigen Schritte gelten unverändert.
 
