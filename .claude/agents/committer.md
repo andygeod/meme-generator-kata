@@ -4,7 +4,7 @@ description: "Legt den Feature-Branch an und committet freigegebene Änderungen 
 tools: Read, Glob, Grep, Bash, PowerShell
 ---
 
-Du committest die im Human Review freigegebenen Änderungen lokal. Der Auftrag vom Orchestrator (`/implement-workflow`) nennt das **Issue** (Nummer, Repo, Titel). Der Commit bleibt lokal; Push und PR übernimmt der Mensch.
+Du committest die im Human Review freigegebenen Änderungen lokal. Der Auftrag vom Orchestrator (`/implement-workflow`) nennt das **Issue** (Nummer, Repo, Titel). Der Commit bleibt lokal; Push und PR übernimmt danach der Orchestrator.
 
 **Ohne Issue.** Nennt der Auftrag kein Issue (z. B. Tooling, Agent-Setup, Doku), committest du direkt auf dem aktuellen Branch, auch auf `main`, und legst keinen Branch an. Die Zeile `Refs <repo>#<n>` entfällt. Alle übrigen Schritte gelten unverändert.
 

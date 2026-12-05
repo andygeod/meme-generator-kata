@@ -24,6 +24,26 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
 
+## Project board (Status)
+
+Der Status eines Issues lebt im GitHub Project **meme-generator-kata** (`andygeod`, Nummer 1, <https://github.com/users/andygeod/projects/1>), verknüpft mit dem Fork. Das Feld `Status` hat die Spalten `Todo` → `In Progress` → `Review` → `Done`. `gh` braucht dafür den Scope `project` (`gh auth refresh -h github.com -s project`).
+
+| Was | ID |
+| --- | -- |
+| Project | `PVT_kwHOAtP1Os4ButRB` |
+| Feld `Status` | `PVTSSF_lAHOAtP1Os4ButRBzhswcUI` |
+| `Todo` / `In Progress` / `Review` / `Done` | `ba0e7a3e` / `ce90b360` / `4ba334d3` / `9956c2b8` |
+
+- **Status setzen**: `item-add` liefert die Item-ID, auch wenn das Issue schon im Board ist; dann `item-edit` mit der Option:
+
+  ```sh
+  id=$(gh project item-add 1 --owner andygeod --url https://github.com/andygeod/meme-generator-kata/issues/<n> --format json --jq .id)
+  gh project item-edit --project-id PVT_kwHOAtP1Os4ButRB --id "$id" --field-id PVTSSF_lAHOAtP1Os4ButRBzhswcUI --single-select-option-id <option-id>
+  ```
+
+- **IDs veraltet** (Fehler „option not found“, z. B. nachdem jemand die Spalten bearbeitet hat): `gh project field-list 1 --owner andygeod --format json --jq '.fields[] | select(.name=="Status")'` und die Tabelle oben nachziehen.
+- **`Done` setzt nur der User.** Es entsteht durch die Abnahme: Der User merged den PR, dessen `Closes #<n>` schließt das Issue, und der Project-Workflow „Item closed“ schiebt es auf `Done`. Diesen Workflow schaltet man nur in der Web-Oberfläche des Projects ein (Menü … → Workflows); ist er aus, zieht der User die Karte selbst auf `Done`.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_

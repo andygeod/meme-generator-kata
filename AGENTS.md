@@ -50,7 +50,7 @@ Läuft auf <http://127.0.0.1:8000>. Umgebungsvariablen: `MEME_PORT`, `MEME_HOST`
 
 ### Implementierung
 
-Issues setzt `/implement-workflow <n>` um: Seams mit dem User abstimmen, dann `implementer` → `reviewer` → Gate → Human Review → `committer` (lokaler Commit auf `f<n>-…`-Branch). Findings laufen über das Findings-Log (`.claude/hooks/review_findings.py`); ein Hook wertet nach jedem reviewer das Gate aus, ins Human Review kommt nur, wer keine offenen `critical`/`major`-Findings hat. Nach höchstens 3 Fix-Runden entscheidet der User. Ablauf als Diagramm: `docs/agents/implement-workflow.md`. See `.claude/skills/implement-workflow/SKILL.md`.
+Issues setzt `/implement-workflow <n>` um: Seams mit dem User abstimmen, dann `implementer` → `reviewer` → Gate → Human Review → `committer` (Commit auf `f<n>-…`-Branch) → Push und Pull Request. Status (Project `meme-generator-kata`: `In Progress`, `Review`) und kurze Fortschrittskommentare im Issue setzt der Workflow selbst; `Done` setzt nur der User, indem er den PR merged. Findings laufen über das Findings-Log (`.claude/hooks/review_findings.py`); ein Hook wertet nach jedem reviewer das Gate aus, ins Human Review kommt nur, wer keine offenen `critical`/`major`-Findings hat. Nach höchstens 3 Fix-Runden entscheidet der User. Ablauf als Diagramm: `docs/agents/implement-workflow.md`. See `.claude/skills/implement-workflow/SKILL.md`.
 
 ### Issue tracker
 
