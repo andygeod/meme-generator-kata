@@ -19,7 +19,8 @@ def test_jpeg_with_top_text_shows_meme(page: Page, jpeg_path: Path) -> None:
 def test_caption_too_long_for_the_image_shows_the_error(page: Page, jpeg_path: Path) -> None:
     page.goto("/")
     page.get_by_label("Image").set_input_files(jpeg_path)
-    page.get_by_label("Top text").fill(" ".join(["WHEN THE CODE"] * 60))
+    # 195 characters, within the limit of 200, but 14 forced lines; 600 px hold at most 6.
+    page.get_by_label("Top text").fill("\n".join(["WHEN THE CODE"] * 14))
     page.get_by_role("button", name="Create meme").click()
 
     error = page.locator("#error")

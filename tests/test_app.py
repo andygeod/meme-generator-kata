@@ -62,7 +62,8 @@ def test_150_characters_on_400_px_return_a_meme(client: httpx.Client) -> None:
 
 
 def test_caption_that_does_not_fit_at_the_minimum_font_size_is_422(client: httpx.Client) -> None:
-    too_long = " ".join(["WHEN THE CODE"] * 40)
+    # 195 characters, within the limit of 200, but 14 forced lines; 400 px hold at most 5.
+    too_long = "\n".join(["WHEN THE CODE"] * 14)
     response = client.post(
         "/memes",
         files={"image": ("a.jpg", jpeg_bytes((400, 400)))},
