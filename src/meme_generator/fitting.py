@@ -66,7 +66,9 @@ def _break_word(word: str, size: int, max_width: float, measure: Measure) -> lis
 def fit_caption(text: str, width: int, height: int, measure: Measure) -> Fit | None:
     """Wrap and shrink `text` until it fits; None if it does not fit at the minimum font size.
 
-    Lines break at word boundaries and the font shrinks from the initial to the minimum size.
+    A line break (`\n`) in `text` always starts a new line, an empty line between two of them
+    is kept. Within a line, text wraps at word boundaries and the font shrinks from the initial
+    to the minimum size.
     A word that is wider than a line even at the minimum size is broken between characters
     rather than rejected (decided in Human Review of F3, finding R3): None, and with it the
     422, only comes from a text block that is too high at the minimum size. Text is never
@@ -74,14 +76,21 @@ def fit_caption(text: str, width: int, height: int, measure: Measure) -> Fit | N
     """
     floor = minimum_font_size(height)
     max_width = width * LINE_WIDTH_SHARE
-    words = text.split()
+    paragraphs = [paragraph.split() for paragraph in text.split("\n")]
     for size in range(initial_font_size(height), floor - 1, -1):
         if size == floor:
-            words = [
-                piece for word in words for piece in _break_word(word, size, max_width, measure)
+            paragraphs = [
+                [piece for word in words for piece in _break_word(word, size, max_width, measure)]
+                for words in paragraphs
             ]
-        lines = _wrap(words, size, max_width, measure)
-        max_lines = int(height * BLOCK_HEIGHT_SHARE // line_height(size))
-        if lines is not None and len(lines) <= max_lines:
-            return Fit(tuple(lines), size)
+        lines: list[str] = []
+        for words in paragraphs:
+            wrapped = _wrap(words, size, max_width, measure)
+            if wrapped is None:
+                break
+            lines.extend(wrapped or [""])
+        else:
+            max_lines = int(height * BLOCK_HEIGHT_SHARE // line_height(size))
+            if len(lines) <= max_lines:
+                return Fit(tuple(lines), size)
     return None

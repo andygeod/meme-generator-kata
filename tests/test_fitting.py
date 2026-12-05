@@ -72,3 +72,25 @@ def test_a_too_wide_word_at_the_floor_is_broken_between_characters_not_rejected(
     assert fit is not None
     assert fit.font_size == 14
     assert fit.lines == (WORD_60[:51], WORD_60[51:])
+
+
+def test_a_line_break_forces_a_new_line_even_if_both_parts_fit_on_one() -> None:
+    fit = fit_caption("HELLO\nWORLD", 400, 400, half_em)
+    assert fit is not None
+    assert fit.lines == ("HELLO", "WORLD")
+    assert fit.font_size == 40
+
+
+def test_each_line_of_a_caption_with_line_breaks_wraps_on_its_own() -> None:
+    # Three lines fit 100 px up to 27 px (3 * 32 px baseline distance). At 27 px a character
+    # is 13.5 px wide, so 26 characters fit 360 px: the second line wraps after "MAKE".
+    fit = fit_caption("ONE\nMEMES ARE FUN TO MAKE EVERY DAY", 400, 400, half_em)
+    assert fit is not None
+    assert fit.font_size == 27
+    assert fit.lines == ("ONE", "MEMES ARE FUN TO MAKE", "EVERY DAY")
+
+
+def test_an_empty_line_between_two_line_breaks_is_kept() -> None:
+    fit = fit_caption("TOP\n\nEND", 400, 800, half_em)
+    assert fit is not None
+    assert fit.lines == ("TOP", "", "END")

@@ -46,3 +46,11 @@ def test_a_long_top_text_does_not_shrink_the_bottom_text() -> None:
     lower_half = (0, source.height // 2, source.width, source.height)
     assert with_long_top.crop(lower_half).tobytes() == alone.crop(lower_half).tobytes()
     assert with_long_top.crop(lower_half).tobytes() != source.crop(lower_half).tobytes()
+
+
+def test_a_line_break_puts_the_rest_of_the_text_on_a_second_line() -> None:
+    source = Image.new("RGB", (400, 400), (60, 120, 160))
+    _, one_line_bottom = changed_rows(source, render_caption(source, "hello world", None))
+    _, two_lines_bottom = changed_rows(source, render_caption(source, "hello\nworld", None))
+    # The second line starts one baseline distance (48 px at 40 px) lower.
+    assert two_lines_bottom > one_line_bottom + 30

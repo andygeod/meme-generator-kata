@@ -9,8 +9,9 @@ Web-App, die eine Caption (Top text, Bottom text) im Meme-Stil auf ein hochgelad
 | `src/meme_generator/app.py` | FastAPI-App: `GET /` (Seite), `POST /memes`, `GET /health` |
 | `src/meme_generator/index.html` | Die Seite: eine Datei mit HTML, CSS und JavaScript, ohne Build-Schritt |
 | `src/meme_generator/rendering.py` | Zeichnet die Caption auf das Bild |
+| `src/meme_generator/caption_rules.py` | Regeln für Top text und Bottom text: Zeichen des Fonts, Steuerzeichen, Länge |
 | `src/meme_generator/fitting.py` | Schriftgröße und Randbreite |
-| `src/meme_generator/limits.py` | Grenzwerte; angewendet wird bisher nur `MULTIPART_SPOOL_BYTES` |
+| `src/meme_generator/limits.py` | Grenzwerte; angewendet werden bisher `MULTIPART_SPOOL_BYTES` und `MAX_TEXT_CHARS` |
 | `src/meme_generator/logs.py` | Logger, bisher unbenutzt |
 | `assets/fonts/` | Font Anton und seine Lizenz |
 | `tests/` | Unit-Tests, ohne Server und Browser |

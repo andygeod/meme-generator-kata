@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from PIL import Image, UnidentifiedImageError
 from starlette.formparsers import MultiPartParser
 
+from meme_generator.caption_rules import CaptionRejected, check_caption
 from meme_generator.limits import MULTIPART_SPOOL_BYTES
 from meme_generator.rendering import CaptionTooLong, load_font, render_caption
 
@@ -54,10 +55,16 @@ def create_app() -> FastAPI:
         top_text: Annotated[str | None, Form()] = None,
         bottom_text: Annotated[str | None, Form()] = None,
     ) -> Response:
-        top = (top_text or "").strip()
-        bottom = (bottom_text or "").strip()
+        # Browsers send a line break typed in a textarea as CRLF.
+        top = (top_text or "").replace("\r\n", "\n").strip()
+        bottom = (bottom_text or "").replace("\r\n", "\n").strip()
         if not top and not bottom:
             return _error(400, "caption_missing", "Provide top_text, bottom_text or both.")
+        try:
+            check_caption(top, "Top text")
+            check_caption(bottom, "Bottom text")
+        except CaptionRejected as rejected:
+            return _error(rejected.status, rejected.code, str(rejected))
         try:
             source = Image.open(io.BytesIO(image.file.read()))
             source.load()
